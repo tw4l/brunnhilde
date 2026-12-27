@@ -165,18 +165,23 @@ def run_siegfried(args, source_dir, use_hash):
     """Run siegfried on directory"""
     log_info("Running Siegfried.", time_warning=True)
     global sf_command
-    if use_hash:
-        hash_type = _determine_hash_type(args)
-        sf_command = 'sf -csv -hash %s "%s" > "%s"' % (hash_type, source_dir, sf_file)
-    else:
-        sf_command = 'sf -csv "%s" > "%s"' % (source_dir, sf_file)
+    command = ["sf", "-csv"]
     if args.scanarchives:
-        sf_command = sf_command.replace("sf -csv", "sf -z -csv")
+        command.append("-z")
     if args.throttle:
-        sf_command = sf_command.replace("-csv -hash", "-csv -throttle 10ms -hash")
+        command.extend(["-throttle", "10ms"])
     if args.verbosesf:
-        sf_command = sf_command.replace(" -hash", " -log p,t -hash")
-    subprocess.call(sf_command, shell=True)
+        command.extend(["-log", "p,t"])
+    if use_hash:
+        command.extend(["-hash", _determine_hash_type(args)])
+    command.append(source_dir)
+    sf_command = subprocess.list2cmdline(command)
+    try:
+        with open(sf_file, "wb") as output:
+            subprocess.check_call(command, stdout=output)
+    except (OSError, subprocess.CalledProcessError) as e:
+        log_error_and_exit_message("Unable to run Siegfried: {}".format(e))
+        sys.exit(1)
     log_info("Siegfried scan complete. Processing results.")
 
 
