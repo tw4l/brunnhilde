@@ -4,20 +4,17 @@ on:
   pull_request:
   push:
 
-env:
-  ACTIONS_ALLOW_UNSECURE_COMMANDS: True
-
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     strategy:
       matrix:
         python-version: ["3.8", "3.9", "3.10"]
     steps:
       - name: Check out repository
-        uses: "actions/checkout@v2"
+        uses: "actions/checkout@v6"
       - name: Set up Python ${{ matrix.python-version }}
-        uses: "actions/setup-python@v3"
+        uses: "actions/setup-python@v6"
         with:
           python-version: "${{ matrix.python-version }}"
       - name: Install homebrew
@@ -26,7 +23,7 @@ jobs:
           test -d ~/.linuxbrew && eval $(~/.linuxbrew/bin/brew shellenv)
           test -d /home/linuxbrew/.linuxbrew && eval $(/home/linuxbrew/.linuxbrew/bin/brew shellenv)
           echo "eval \$($(brew --prefix)/bin/brew shellenv)" >>~/.profile
-          echo "::add-path::/home/linuxbrew/.linuxbrew/bin"
+          echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
           brew --version
       - name: Install siegfried
         run: |
@@ -54,9 +51,9 @@ jobs:
       - name: Get pip cache dir
         id: "pip-cache"
         run: |
-          echo "::set-output name=dir::$(pip cache dir)"
+          echo "dir=$(pip cache dir)" >> "$GITHUB_OUTPUT"
       - name: Cache pip packages
-        uses: "actions/cache@v2"
+        uses: "actions/cache@v4"
         with:
           path: "${{ steps.pip-cache.outputs.dir }}"
           key: "${{ runner.os }}-pip-${{ hashFiles('**/test.txt') }}"
@@ -68,4 +65,4 @@ jobs:
           pip install -r requirements/test.txt
       - name: Run tests
         run: |
-          python test.py
+          python -m pytest -v test.py test_siegfried.py
